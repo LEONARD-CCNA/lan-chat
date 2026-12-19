@@ -190,7 +190,7 @@ class ServerTest {
         b.expect("QUIT amani off to class");
 
         c.close();
-        b.expect("QUIT carol connection closed");
+        b.expectStart("QUIT carol "); // "connection closed", or "connection lost" where the OS resets the socket.
         b.send("WHO #general").expect("NAMES #general brian");
     }
 
