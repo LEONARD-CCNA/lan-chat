@@ -48,11 +48,15 @@ jobs:
           cache: maven
       - run: mvn -B -q package -DskipTests
       - name: Start the server, then two clients
+        timeout-minutes: 2
         run: |
           java -jar target/lan-chat.jar server --port 4040 > server.log 2>&1 &
+          server=$!
           sleep 2
           (sleep 1; echo "/join #general"; sleep 3; echo "/quit") | java -jar target/lan-chat.jar client 127.0.0.1 --nick brian > brian.txt &
+          brian=$!
           (sleep 2; echo "hello from amani"; sleep 2; echo "/quit") | java -jar target/lan-chat.jar client 127.0.0.1 --nick amani > amani.txt
-          wait
+          wait $brian
+          kill $server
           cat amani.txt brian.txt
           grep -q "\[#general\] amani: hello from amani" brian.txt
