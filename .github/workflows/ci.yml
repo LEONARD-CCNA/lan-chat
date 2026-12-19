@@ -11,6 +11,7 @@ permissions:
 jobs:
   test:
     name: Java ${{ matrix.java }} on ${{ matrix.os }}
+    timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
