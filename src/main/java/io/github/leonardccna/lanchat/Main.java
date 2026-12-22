@@ -60,14 +60,14 @@ public final class Main {
 
     private static void server(Options o, PrintStream out) throws IOException, InterruptedException {
         ServerConfig config = ServerConfig.defaults()
-                .withPort(o.intValue("--port", ServerConfig.DEFAULT_PORT))
+                .withPort(o.port("--port", ServerConfig.DEFAULT_PORT))
                 .withName(o.value("--name", "lan-chat"))
-                .withMaxClients(o.intValue("--max-clients", 200));
+                .withMaxClients(o.count("--max-clients", 200));
         CountDownLatch stopped = new CountDownLatch(1);
         ChatServer server = new ChatServer(config);
         server.start();
         DiscoveryResponder responder = o.flag("--no-discovery") ? null
-                : new DiscoveryResponder(o.intValue("--discovery-port", Discovery.DEFAULT_PORT), server.port(),
+                : new DiscoveryResponder(o.port("--discovery-port", Discovery.DEFAULT_PORT), server.port(),
                         config.name());
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
@@ -169,9 +169,26 @@ public final class Main {
             return i >= 0 && i + 1 < words.size() ? words.get(i + 1) : fallback;
         }
 
-        int intValue(String name, int fallback) {
+        int port(String name, int fallback) {
             String v = value(name, null);
             return v == null ? fallback : parsePort(v);
+        }
+
+        /** A whole number of at least 1. */
+        int count(String name, int fallback) {
+            String v = value(name, null);
+            if (v == null) {
+                return fallback;
+            }
+            try {
+                int n = Integer.parseInt(v);
+                if (n >= 1) {
+                    return n;
+                }
+            } catch (NumberFormatException ignored) {
+                // Fall through.
+            }
+            throw new IllegalArgumentException(name + " must be a whole number of at least 1, not " + v + ".");
         }
     }
 }

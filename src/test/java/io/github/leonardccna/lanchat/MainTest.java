@@ -23,4 +23,14 @@ class MainTest {
         assertThrows(IllegalArgumentException.class, () -> Main.parsePort("abc"));
         assertEquals(4040, Main.parsePort("4040"));
     }
+
+    @Test
+    void countsArentPorts() {
+        Main.Options o = Main.Options.parse(new String[] {"server", "--max-clients", "100000"}, 1);
+        assertEquals(100_000, o.count("--max-clients", 200));
+        assertEquals(200, o.count("--other", 200));
+        Main.Options none = Main.Options.parse(new String[] {"server", "--max-clients", "0"}, 1);
+        String message = assertThrows(IllegalArgumentException.class, () -> none.count("--max-clients", 200)).getMessage();
+        assertTrue(message.startsWith("--max-clients must be"), message);
+    }
 }

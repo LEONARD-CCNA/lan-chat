@@ -111,8 +111,8 @@ final class Hub {
         String roomName = Names.checkRoom(name);
         Room room = rooms.get(roomName);
         if (room == null) {
-            if (rooms.size() >= MAX_ROOMS) {
-                throw new ProtocolException(ErrorCode.SERVER_FULL, "This server already has " + MAX_ROOMS + " rooms.");
+            if (rooms.size() >= MAX_ROOMS && !forgetQuietestEmptyRoom()) {
+                throw new ProtocolException(ErrorCode.SERVER_FULL, "This server already has " + MAX_ROOMS + " rooms with people in them.");
             }
             room = new Room(roomName);
             rooms.put(roomName, room);
@@ -130,6 +130,21 @@ final class Hub {
             from.send("HIST " + room.name + " " + line.time() + " " + line.nick() + " " + line.text());
         }
         from.send(names(room));
+    }
+
+    /**
+     * Makes space by dropping the empty room whose last message is oldest. Empty rooms keep their history so people
+     * can catch up, but without this a hundred abandoned rooms would stop anyone opening a new one until a restart.
+     */
+    private boolean forgetQuietestEmptyRoom() {
+        Room quietest = null;
+        for (Room room : rooms.values()) {
+            if (room.members.isEmpty() && (quietest == null
+                    || room.history.getLast().time().isBefore(quietest.history.getLast().time()))) {
+                quietest = room; // An empty room always has history; dropIfEmpty() removes the others.
+            }
+        }
+        return quietest != null && rooms.remove(quietest.name) != null;
     }
 
     private void part(Session from, Room room) {

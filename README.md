@@ -74,6 +74,7 @@ In the client, type a message and press Enter to say it in your current room.
 ```
 
 - **Discovery.** The client broadcasts a short question on every network it's connected to. Each server that hears it answers with its name and port. Broadcasts don't cross routers, so this finds servers on your own network, the way a printer search does.
+- **Rooms outlive the people in them.** An empty room keeps its last 50 messages so people can catch up. When there are 100 rooms, opening another drops the empty one that has been quiet longest.
 - **One lock, two threads per person.** All the server's state (who's connected, rooms, history) sits in one `Hub` behind one lock, because every change to it is tiny. Each connection has a reader thread and a writer thread. They're virtual threads, so hundreds of idle connections cost almost nothing.
 - **Slow clients can't slow everyone else down.** Messages go into each person's own bounded outbox, never straight onto their socket, so broadcasting never waits on a slow network. A client whose outbox fills up, because it has stopped reading, is disconnected.
 - **History.** Each room keeps its last 50 messages with their times, and people who join get them first. A room with history survives everyone leaving, so the morning shift can catch up.
@@ -116,7 +117,7 @@ There's no encryption or login: it's meant for a trusted office network, where a
 mvn verify
 ```
 
-59 tests, with JUnit 6. The server tests start a real server on a free port and talk to it through real sockets: rooms, history, private messages, nickname changes, quitting and dropped connections, floods, over-long lines, idle timeouts, a full server, shutdown, and 20 clients sending at once. Discovery is tested over loopback, and the client's input and display handling on their own. The code compiles with every warning turned on and treated as an error.
+61 tests, with JUnit 6. The server tests start a real server on a free port and talk to it through real sockets: rooms, history, making space when there are too many rooms, private messages, nickname changes, quitting and dropped connections, floods, over-long lines, idle timeouts, a full server, shutdown, and 20 clients sending at once. Discovery is tested over loopback, and the client's input and display handling on their own. The code compiles with every warning turned on and treated as an error.
 
 GitHub Actions runs the tests on Java 21 and 25 on Linux and on Java 21 on Windows, then starts a real server and checks that one client sees another's message.
 

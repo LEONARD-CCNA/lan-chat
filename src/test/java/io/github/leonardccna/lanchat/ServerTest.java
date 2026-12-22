@@ -296,4 +296,25 @@ class ServerTest {
         assertTrue(limiter.tryAcquire());
         assertFalse(limiter.tryAcquire()); // Never more than the burst size saved up.
     }
+
+    @Test
+    void abandonedRoomsMakeWayForNewOnes() throws IOException {
+        int port = start(ServerConfig.defaults().withRate(1000, 1000));
+        TestClient a = as(port, "amani");
+        a.send("JOIN #general").expect("NAMES #general amani");
+        for (int i = 1; i < 100; i++) { // with #general, that's the limit of 100
+            String room = "#room" + i;
+            a.send("JOIN " + room).expect("NAMES " + room + " amani");
+            a.send("MSG " + room + " hello").expect("MSG " + room + " amani hello");
+            clock.advance(Duration.ofSeconds(1));
+            if (i > 1) {
+                a.send("PART " + room).expect("PART " + room + " amani");
+            }
+        }
+        a.send("JOIN #new").expect("NAMES #new amani");
+        String rooms = a.send("ROOMS").expectStart("ROOMS ");
+        assertTrue(rooms.contains("#room1:1"), "a room with someone in it stays");
+        assertFalse(rooms.contains("#room2:"), "the empty room that has been quiet longest goes");
+        assertTrue(rooms.contains("#room3:0"));
+    }
 }
